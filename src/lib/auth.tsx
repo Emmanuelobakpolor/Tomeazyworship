@@ -58,7 +58,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const u = await db.users.where('username').equals(username.trim().toLowerCase()).first();
     if (!u || !(await verifyPassword(password, u.passwordHash, u.salt))) return false;
     sessionStorage.setItem(SESSION_KEY, String(u.id));
-    setUser(u);
+    const lastLoginAt = Date.now();
+    await db.users.update(u.id!, { lastLoginAt });
+    setUser({ ...u, lastLoginAt });
     return true;
   }, []);
 

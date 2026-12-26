@@ -10,6 +10,7 @@ import {
   isThrottled,
   recordFailure,
   safeEqual,
+  sha256Hex,
   toAuthUser,
   userCount,
   verifyPassword,
@@ -145,6 +146,35 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     if (!Array.isArray(body.changes)) throw new HttpError(400, 'changes must be an array');
     if (body.changes.length > 1000) throw new HttpError(413, 'Send at most 1000 changes at a time');
     return send(res, 200, await push(user, body.changes));
+  }
+
+  // --- Admin: which computers are signed in to the server ---------------------------------
+  if (method === 'GET' && path === '/api/admin/devices') {
+    const { user, token } = await requireAuth(req);
+    if (user.role !== 'admin') throw new HttpError(403, 'Only administrators can see this');
+    const r = await pool.query(
+      `SELECT substr(token_hash, 1, 16) AS id, token_hash = $1 AS current, user_id, label, created_at, last_seen
+         FROM sessions WHERE expires_at > now() AND user_id <> 'setup' ORDER BY last_seen DESC`,
+      [sha256Hex(token)],
+    );
+    return send(res, 200, {
+      devices: r.rows.map((d) => ({
+        id: d.id,
+        current: d.current,
+        userId: d.user_id,
+        label: d.label,
+        createdAt: new Date(d.created_at).getTime(),
+        lastSeen: new Date(d.last_seen).getTime(),
+      })),
+    });
+  }
+
+  const device = path.match(/^\/api\/admin\/devices\/([0-9a-f]{16})$/);
+  if (device && method === 'DELETE') {
+    const { user } = await requireAuth(req);
+    if (user.role !== 'admin') throw new HttpError(403, 'Only administrators can do this');
+    await pool.query(`DELETE FROM sessions WHERE substr(token_hash, 1, 16) = $1`, [device[1]]);
+    return send(res, 200, { ok: true });
   }
 
   if (method === 'GET' && path === '/api/stats') {

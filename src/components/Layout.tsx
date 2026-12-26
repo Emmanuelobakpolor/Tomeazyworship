@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from 'react-router';
-import { BookOpen, Image, LayoutDashboard, ListMusic, LogOut, Megaphone, MonitorPlay, Music, Settings, Tv } from 'lucide-react';
-import { useAuth, ROLE_LABELS } from '../lib/auth';
+import { BookOpen, Image, LayoutDashboard, ListMusic, LogOut, Megaphone, MonitorPlay, Music, Settings, Tv, UsersRound } from 'lucide-react';
+import { useAuth, ROLE_LABELS, can } from '../lib/auth';
 import { useLive } from '../lib/live';
 import { BrandMark, Watermark } from './Brand';
 import { SyncIndicator } from './CloudSync';
@@ -13,6 +13,7 @@ const NAV = [
   { to: '/bible', label: 'Bible', icon: BookOpen },
   { to: '/announcements', label: 'Announcements', icon: Megaphone },
   { to: '/media', label: 'Media Library', icon: Image },
+  { to: '/users', label: 'Users & Access', icon: UsersRound, admin: true },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
@@ -26,7 +27,7 @@ export default function Layout() {
           <BrandMark size="sm" />
         </div>
         <nav className="flex-1 space-y-0.5 px-3 pt-3">
-          {NAV.map(({ to, label, icon: Icon, end }) => (
+          {NAV.filter((n) => !n.admin || can(user, 'manageUsers')).map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}

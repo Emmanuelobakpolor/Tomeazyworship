@@ -1,15 +1,11 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Cloud, Download, HardDrive, KeyRound, Monitor, Palette, Plus, Shield, SlidersHorizontal, Trash2, Upload, Users } from 'lucide-react';
+import { Cloud, Download, HardDrive, KeyRound, Monitor, Palette, Plus, Shield, SlidersHorizontal, Upload } from 'lucide-react';
 import { db } from '../lib/db';
 import {
-  MAX_ACCOUNTS,
   ROLE_LABELS,
-  assertNotLastAdmin,
   can,
   changeOwnPassword,
-  createUser,
-  setUserPassword,
   useAuth,
 } from '../lib/auth';
 import { FONT_OPTIONS, saveTheme, savePrefs, usePrefs, useTheme } from '../lib/settings';
@@ -19,15 +15,15 @@ import { useLive } from '../lib/live';
 import { BIBLE_VERSIONS } from '../lib/bible';
 import { supportsScreenDetails } from '../lib/display';
 import { useMediaMeta } from '../lib/useSlideContext';
-import type { Role, Slide, Theme, User } from '../lib/types';
-import { Badge, Button, Card, Field, Input, Modal, PageHeader, Select, Toggle, confirmAction } from '../components/ui';
+import type { Slide, Theme } from '../lib/types';
+import { Badge, Button, Card, Field, Input, PageHeader, Select, Toggle, confirmAction } from '../components/ui';
 import { SlideThumb } from '../components/SlideView';
 import { MediaThumb } from './MediaPage';
 import { Seal } from '../components/Brand';
 import { BRAND } from '../brand';
 import { CloudSyncTab } from '../components/CloudSync';
 
-type Tab = 'branding' | 'display' | 'preferences' | 'users' | 'account' | 'sync' | 'backup';
+type Tab = 'branding' | 'display' | 'preferences' | 'account' | 'sync' | 'backup';
 
 export default function SettingsPage() {
   const { user, logout, refresh } = useAuth();
@@ -35,7 +31,6 @@ export default function SettingsPage() {
     { id: 'branding', label: 'Branding & Theme', icon: Palette, show: can(user, 'manageBranding') },
     { id: 'display', label: 'Displays', icon: Monitor, show: true },
     { id: 'preferences', label: 'Preferences', icon: SlidersHorizontal, show: true },
-    { id: 'users', label: 'User Accounts', icon: Users, show: can(user, 'manageUsers') },
     { id: 'account', label: 'My Account', icon: KeyRound, show: true },
     { id: 'sync', label: 'Cloud sync', icon: Cloud, show: can(user, 'manageBackup') },
     { id: 'backup', label: 'Backup & Restore', icon: HardDrive, show: can(user, 'manageBackup') },
@@ -67,7 +62,6 @@ export default function SettingsPage() {
           {tab === 'branding' && <BrandingTab />}
           {tab === 'display' && <DisplayTab />}
           {tab === 'preferences' && <PreferencesTab />}
-          {tab === 'users' && <UsersTab />}
           {tab === 'account' && <AccountTab />}
           {tab === 'sync' && (
             <CloudSyncTab
@@ -349,127 +343,6 @@ function PreferencesTab() {
         </Field>
       </div>
     </Section>
-  );
-}
-
-function UsersTab() {
-  const { user: me, refresh } = useAuth();
-  const users = useLiveQuery(() => db.users.toArray(), []);
-  const [creating, setCreating] = useState(false);
-  const [resetFor, setResetFor] = useState<User | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function changeRole(u: User, role: Role) {
-    setError(null);
-    try {
-      if (u.role === 'admin' && role !== 'admin') await assertNotLastAdmin(u.id!);
-      await db.users.update(u.id!, { role });
-      if (u.id === me?.id) await refresh();
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-
-  async function remove(u: User) {
-    setError(null);
-    if (u.id === me?.id) return setError('You cannot delete your own account while signed in.');
-    try {
-      if (u.role === 'admin') await assertNotLastAdmin(u.id!);
-      if (!confirmAction(`Delete account "${u.username}"?`)) return;
-      await db.users.delete(u.id!);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-
-  async function rename(u: User, displayName: string) {
-    if (displayName.trim() && displayName !== u.displayName) {
-      await db.users.update(u.id!, { displayName: displayName.trim() });
-      if (u.id === me?.id) await refresh();
-    }
-  }
-
-  return (
-    <Section title={`User accounts (${users?.length ?? 0} of ${MAX_ACCOUNTS})`} description="Administrators manage everything. Presentation operators can edit content and run presentations but cannot change users, branding or backups.">
-      <div className="space-y-2">
-        {users?.map((u) => (
-          <div key={u.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-700 p-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-700 font-bold">{u.displayName.charAt(0).toUpperCase()}</div>
-            <div className="min-w-40 flex-1">
-              <input defaultValue={u.displayName} onBlur={(e) => rename(u, e.target.value)} className="w-full bg-transparent font-medium text-white outline-none focus:underline" aria-label="Display name" />
-              <div className="text-xs text-slate-500">@{u.username}{u.id === me?.id ? ' · you' : ''}</div>
-            </div>
-            <Select value={u.role} onChange={(e) => changeRole(u, e.target.value as Role)} className="w-52">
-              {(Object.keys(ROLE_LABELS) as Role[]).map((r) => (
-                <option key={r} value={r}>
-                  {ROLE_LABELS[r]}
-                </option>
-              ))}
-            </Select>
-            <Button size="sm" onClick={() => setResetFor(u)}>
-              <KeyRound size={14} /> Reset password
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => remove(u)} aria-label="Delete user">
-              <Trash2 size={14} />
-            </Button>
-          </div>
-        ))}
-      </div>
-      {error && <div className="mt-3 text-sm text-red-300">{error}</div>}
-      <Button className="mt-4" variant="primary" onClick={() => setCreating(true)} disabled={(users?.length ?? 0) >= MAX_ACCOUNTS}>
-        <Plus size={16} /> Add account
-      </Button>
-      {(users?.length ?? 0) >= MAX_ACCOUNTS && <span className="ml-3 text-xs text-slate-500">Maximum of {MAX_ACCOUNTS} accounts reached.</span>}
-      {creating && <CreateUserModal onClose={() => setCreating(false)} />}
-      {resetFor && <ResetPasswordModal user={resetFor} onClose={() => setResetFor(null)} />}
-    </Section>
-  );
-}
-
-function CreateUserModal({ onClose }: { onClose: () => void }) {
-  const [f, setF] = useState({ displayName: '', username: '', password: '', role: 'operator' as Role });
-  const [error, setError] = useState<string | null>(null);
-  async function save() {
-    try {
-      await createUser(f);
-      onClose();
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-  return (
-    <Modal open title="New account" onClose={onClose} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>Create account</Button></>}>
-      <div className="space-y-4">
-        <Field label="Full name"><Input autoFocus value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} /></Field>
-        <Field label="Username"><Input value={f.username} onChange={(e) => setF({ ...f, username: e.target.value })} autoComplete="off" /></Field>
-        <Field label="Password" hint="At least 6 characters."><Input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} autoComplete="new-password" /></Field>
-        <Field label="Role">
-          <Select value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>
-            {(Object.keys(ROLE_LABELS) as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}
-          </Select>
-        </Field>
-        {error && <div className="text-sm text-red-300">{error}</div>}
-      </div>
-    </Modal>
-  );
-}
-
-function ResetPasswordModal({ user, onClose }: { user: User; onClose: () => void }) {
-  const [pw, setPw] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  async function save() {
-    try {
-      await setUserPassword(user.id!, pw);
-      onClose();
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }
-  return (
-    <Modal open title={`Reset password for ${user.displayName}`} onClose={onClose} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="primary" onClick={save}>Set password</Button></>}>
-      <Field label="New password"><Input autoFocus type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></Field>
-      {error && <div className="mt-3 text-sm text-red-300">{error}</div>}
-    </Modal>
   );
 }
 

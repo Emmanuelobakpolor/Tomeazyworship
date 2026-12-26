@@ -15,6 +15,7 @@ export interface AuthUser {
 }
 
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
+export const sha256Hex = sha256;
 
 /** Same scheme as the app: "pbkdf2$<iterations>$<hex>" with a hex salt (PBKDF2-SHA256, 32 bytes). */
 export async function verifyPassword(password: string, stored: string, saltHex: string): Promise<boolean> {

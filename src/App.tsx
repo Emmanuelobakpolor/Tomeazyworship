@@ -14,6 +14,7 @@ import ProgrammesPage from './pages/ProgrammesPage';
 import ProgrammeEditor from './pages/ProgrammeEditor';
 import LivePage from './pages/LivePage';
 import SettingsPage from './pages/SettingsPage';
+import UsersPage from './pages/UsersPage';
 import OutputPage from './pages/OutputPage';
 
 function Gate({ children }: { children: ReactNode }) {
@@ -59,6 +60,14 @@ export default function App() {
                   <Route path="bible" element={<BiblePage />} />
                   <Route path="announcements" element={<AnnouncementsPage />} />
                   <Route path="media" element={<MediaPage />} />
+                  <Route
+                    path="users"
+                    element={
+                      <RequirePermission permission="manageUsers">
+                        <UsersPage />
+                      </RequirePermission>
+                    }
+                  />
                   <Route path="settings" element={<SettingsPage />} />
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Route>

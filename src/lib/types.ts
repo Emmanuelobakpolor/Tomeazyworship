@@ -8,6 +8,8 @@ export interface User {
   passwordHash: string;
   salt: string;
   createdAt: number;
+  /** Last time this person signed in on any computer (synced). */
+  lastLoginAt?: number;
 }
 
 export interface Category {

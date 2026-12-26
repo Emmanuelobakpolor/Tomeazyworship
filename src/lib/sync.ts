@@ -427,7 +427,7 @@ class SyncEngine {
    */
   async connect(opts: { serverUrl: string; username: string; password: string; setupCode?: string; mode: 'upload' | 'download' }) {
     const serverUrl = normalizeUrl(opts.serverUrl);
-    const device = `${navigator.platform || 'Computer'} · ${new Date().toLocaleDateString()}`;
+    const device = deviceName();
     if (opts.mode === 'upload') {
       const { token } = await api<{ token: string }>(serverUrl, '/api/auth/setup', { body: { code: opts.setupCode } });
       // Upload everything with the temporary setup session.
@@ -468,6 +468,18 @@ class SyncEngine {
     this.set({ state: 'disconnected', serverUrl: null, user: null, error: null, progress: null });
   }
 
+  // ---- admin: computers signed in to the server ------------------------------------------
+  async listDevices(): Promise<ServerDevice[]> {
+    const cfg = getSyncConfig();
+    if (!cfg) return [];
+    return (await api<{ devices: ServerDevice[] }>(cfg.serverUrl, '/api/admin/devices', { token: cfg.token })).devices;
+  }
+  async revokeDevice(id: string) {
+    const cfg = getSyncConfig();
+    if (!cfg) return;
+    await api(cfg.serverUrl, `/api/admin/devices/${id}`, { token: cfg.token, method: 'DELETE' });
+  }
+
   private async markEverythingDirty() {
     const o: Outbox = {};
     const now = Date.now();
@@ -477,6 +489,23 @@ class SyncEngine {
     }
     writeOutbox(o);
   }
+}
+
+export interface ServerDevice {
+  id: string;
+  current: boolean;
+  userId: string;
+  label: string | null;
+  createdAt: number;
+  lastSeen: number;
+}
+
+/** A readable name for this computer, e.g. "Chrome on Windows". */
+export function deviceName(): string {
+  const ua = navigator.userAgent;
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+  const os = /Windows/.test(ua) ? 'Windows' : /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'computer';
+  return `${browser} on ${os}`;
 }
 
 export const engine = new SyncEngine();
