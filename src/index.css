@@ -1,0 +1,65 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource/cormorant-garamond/600.css';
+@import '@fontsource/cormorant-garamond/700.css';
+@import 'tailwindcss';
+
+/* Palette sampled from the RCCG seal: royal blue #29166f, green #0a8c3d, red #a72626 */
+@theme {
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+
+  --color-brand-50: #f1effc;
+  --color-brand-100: #e3defa;
+  --color-brand-200: #c8bff4;
+  --color-brand-300: #a797ec;
+  --color-brand-400: #8670e1;
+  --color-brand-500: #6a50d3;
+  --color-brand-600: #5338bd;
+  --color-brand-700: #43299e;
+  --color-brand-800: #35207f;
+  --color-brand-900: #29166f;
+  --color-brand-950: #170c42;
+
+  --color-emerald-50: #effbf3;
+  --color-emerald-100: #dbf5e4;
+  --color-emerald-200: #b6ebc9;
+  --color-emerald-300: #7fd8a0;
+  --color-emerald-400: #3fbf70;
+  --color-emerald-500: #17a352;
+  --color-emerald-600: #0a8c3d;
+  --color-emerald-700: #087233;
+  --color-emerald-800: #075a29;
+  --color-emerald-900: #064a23;
+}
+
+:root {
+  color-scheme: dark;
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #0f172a;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
