@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Cloud, KeyRound, Laptop, LogOut, Plus, RefreshCw, ShieldCheck, Trash2, UserRound, Users } from 'lucide-react';
 import { db } from '../lib/db';
-import { MAX_ACCOUNTS, ROLE_LABELS, assertNotLastAdmin, createUser, setUserPassword, useAuth } from '../lib/auth';
+import { ROLE_LABELS, assertNotLastAdmin, createUser, setUserPassword, useAuth } from '../lib/auth';
 import { engine, type ServerDevice } from '../lib/sync';
 import type { Role, User } from '../lib/types';
 import { Badge, Button, Card, Field, Input, Modal, PageHeader, Select, confirmAction } from '../components/ui';
@@ -118,14 +118,14 @@ export default function UsersPage() {
         title="Users & Access"
         subtitle="Who can sign in to TOM Worship, and which computers are connected."
         actions={
-          <Button variant="primary" onClick={() => setCreating(true)} disabled={list.length >= MAX_ACCOUNTS}>
+          <Button variant="primary" onClick={() => setCreating(true)}>
             <Plus size={16} /> Add person
           </Button>
         }
       />
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat icon={<Users size={14} />} label="People with access" value={list.length} note={`Up to ${MAX_ACCOUNTS} accounts`} />
+        <Stat icon={<Users size={14} />} label="People with access" value={list.length} note="Accounts that can sign in" />
         <Stat icon={<ShieldCheck size={14} />} label="Administrators" value={admins} note="Full control" />
         <Stat icon={<UserRound size={14} />} label="Operators" value={list.length - admins} note="Edit content and present" />
         <Stat

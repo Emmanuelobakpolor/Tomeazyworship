@@ -3,7 +3,6 @@ import { db } from './db';
 import { hashPassword, verifyPassword } from './crypto';
 import type { Role, User } from './types';
 
-export const MAX_ACCOUNTS = 5;
 const SESSION_KEY = 'pw.session';
 
 export type Permission = 'manageUsers' | 'manageBranding' | 'manageBackup' | 'manageSettings' | 'editContent' | 'present';
@@ -90,7 +89,6 @@ export async function createUser(input: { username: string; displayName: string;
   if (pwErr) throw new Error(pwErr);
   const { hash, salt } = await hashPassword(input.password);
   return db.transaction('rw', db.users, async () => {
-    if ((await db.users.count()) >= MAX_ACCOUNTS) throw new Error(`A maximum of ${MAX_ACCOUNTS} accounts is allowed.`);
     if (await db.users.where('username').equals(username).count()) throw new Error('That username is already taken.');
     return db.users.add({
       username,

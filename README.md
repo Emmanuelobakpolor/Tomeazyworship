@@ -157,7 +157,7 @@ DATABASE_URL=postgres://... SETUP_CODE=dev PORT=8787 npm start
 ```
 
 ## Roles
-- **Administrator** has full access: user accounts (1–5), branding, backup/restore and all content.
+- **Administrator** has full access: user accounts (as many as needed), branding, backup/restore and all content.
 - **Presentation Operator** can edit songs, scripture, announcements, media and programmes, and can present. They cannot manage users, branding or backups.
 
 ## Things to know
