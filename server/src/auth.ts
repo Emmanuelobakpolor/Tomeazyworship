@@ -91,6 +91,50 @@ export async function authenticate(header: string | undefined): Promise<{ user: 
   return { token, user: toAuthUser(userId, data) };
 }
 
+/** Same format the app writes: "pbkdf2$310000$<hex>" with a 16-byte hex salt. */
+export async function hashPassword(password: string): Promise<{ hash: string; salt: string }> {
+  const salt = randomBytes(16);
+  const bits = await pbkdf2Async(password, salt, 310_000, 32, 'sha256');
+  return { hash: `pbkdf2$310000$${bits.toString('hex')}`, salt: salt.toString('hex') };
+}
+
+export class SignupError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
+/** Create an administrator account directly on the server (self sign-up). */
+export async function createAdminAccount(input: { username: string; displayName: string; password: string }) {
+  const username = input.username.trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,32}$/.test(username))
+    throw new SignupError('Username must be 3–32 characters: letters, numbers, dot, dash or underscore.', 400);
+  if (input.password.length < 6) throw new SignupError('Password must be at least 6 characters.', 400);
+  const displayName = input.displayName.trim().slice(0, 60) || username;
+  const { hash, salt } = await hashPassword(input.password);
+  const now = Date.now();
+  const id = String(now * 2048 + (randomBytes(2).readUInt16BE() & 0x7ff));
+  const data = { id: Number(id), username, displayName, role: 'admin', passwordHash: hash, salt, createdAt: now, _mt: now };
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(4207)');
+    const dupe = await client.query(`SELECT 1 FROM records WHERE collection = 'users' AND NOT deleted AND lower(data->>'username') = $1`, [username]);
+    if (dupe.rowCount) throw new SignupError('That username is already taken. Choose another, or sign in.', 409);
+    await client.query(
+      `INSERT INTO records (collection, id, data, mt, deleted, rev) VALUES ('users', $1, $2, $3, false, nextval('record_rev'))`,
+      [id, data, now],
+    );
+    await client.query('COMMIT');
+  } catch (e) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally {
+    client.release();
+  }
+  return { id, data };
+}
+
 export async function userCount(): Promise<number> {
   const r = await pool.query(`SELECT count(*)::int AS n FROM records WHERE collection = 'users' AND NOT deleted`);
   return r.rows[0].n as number;

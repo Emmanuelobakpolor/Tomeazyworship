@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { HashRouter, Navigate, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AuthProvider, can, useAuth, type Permission } from './lib/auth';
 import { LiveProvider } from './lib/live';
 import Layout from './components/Layout';
 import LoginPage from './pages/LoginPage';
-import SetupPage from './pages/SetupPage';
+import SignupPage from './pages/SignupPage';
+import { DEFAULT_SERVER_URL, getSyncConfig } from './lib/sync';
 import Dashboard from './pages/Dashboard';
 import SongsPage from './pages/SongsPage';
 import BiblePage from './pages/BiblePage';
@@ -20,7 +21,8 @@ import OutputPage from './pages/OutputPage';
 function Gate({ children }: { children: ReactNode }) {
   const { ready, needsSetup, user } = useAuth();
   if (!ready) return <div className="flex h-screen items-center justify-center bg-slate-900 text-slate-400">Loading…</div>;
-  if (needsSetup) return <Navigate to="/setup" replace />;
+  // New computer: sign in to the church server if there is one, otherwise set up a library here.
+  if (needsSetup) return <Navigate to={DEFAULT_SERVER_URL || getSyncConfig() ? '/login' : '/signup'} replace />;
   if (!user) return <Navigate to="/login" replace />;
   return <LiveProvider>{children}</LiveProvider>;
 }
@@ -34,7 +36,7 @@ export function RequirePermission({ permission, children }: { permission: Permis
 
 export default function App() {
   return (
-    <HashRouter>
+    <BrowserRouter>
       <Routes>
         {/* The projector output window needs no login: it only displays what the operator sends. */}
         <Route path="/output" element={<OutputPage />} />
@@ -43,7 +45,8 @@ export default function App() {
           element={
             <AuthProvider>
               <Routes>
-                <Route path="/setup" element={<SetupPage />} />
+                <Route path="/signup" element={<SignupPage />} />
+                <Route path="/setup" element={<Navigate to="/signup" replace />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route
                   element={
@@ -76,6 +79,6 @@ export default function App() {
           }
         />
       </Routes>
-    </HashRouter>
+    </BrowserRouter>
   );
 }

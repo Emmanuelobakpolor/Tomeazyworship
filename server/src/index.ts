@@ -1,7 +1,9 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { migrate, pool } from './db.js';
 import {
+  SignupError,
   authenticate,
+  createAdminAccount,
   clearFailures,
   createSession,
   createSetupSession,
@@ -104,6 +106,29 @@ async function route(req: IncomingMessage, res: ServerResponse) {
     }
     clearFailures(ip);
     return send(res, 200, { token: await createSetupSession() });
+  }
+
+  // Self sign-up for administrators. Protected by the church sign-up code (SETUP_CODE).
+  if (method === 'POST' && path === '/api/auth/signup') {
+    const ip = clientIp(req);
+    if (isThrottled(ip)) throw new HttpError(429, 'Too many attempts. Wait 15 minutes.');
+    const b = await readJson<{ code?: string; username?: string; displayName?: string; password?: string; device?: string }>(req);
+    if (!process.env.SETUP_CODE) throw new HttpError(403, 'Sign-up is turned off on this server. Ask an administrator to add you.');
+    if (!b.code || !safeEqual(String(b.code), process.env.SETUP_CODE)) {
+      recordFailure(ip);
+      throw new HttpError(403, 'Wrong church sign-up code.');
+    }
+    const wasEmpty = (await userCount()) === 0;
+    let rec;
+    try {
+      rec = await createAdminAccount({ username: String(b.username ?? ''), displayName: String(b.displayName ?? ''), password: String(b.password ?? '') });
+    } catch (e) {
+      if (e instanceof SignupError) throw new HttpError(e.status, e.message);
+      throw e;
+    }
+    clearFailures(ip);
+    const token = await createSession(rec.id, b.device ? String(b.device).slice(0, 80) : null);
+    return send(res, 200, { token, user: toAuthUser(rec.id, rec.data), wasEmpty });
   }
 
   if (method === 'POST' && path === '/api/auth/login') {

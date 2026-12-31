@@ -128,7 +128,7 @@ git push -u origin main
 3. In the project, choose **+ Create → Database → PostgreSQL**.
 4. In the server service's **Variables**, add:
    - `DATABASE_URL` = `${{Postgres.DATABASE_URL}}`
-   - `SETUP_CODE` = a long random phrase. It's used once, to upload the first computer's library.
+   - `SETUP_CODE` = a long random phrase. It's the **church sign-up code**: anyone who knows it can create an administrator account at `/signup`, so share it only with people who should be admins.
    - `CORS_ORIGIN` = your Vercel address, e.g. `https://tom-worship.vercel.app`. Add this after step 3 below.
 5. Under **Settings → Networking**, choose **Generate Domain**. Open `https://<domain>/api/health` and check that it shows `"ok":true`.
 
@@ -139,7 +139,9 @@ git push -u origin main
 
 ### 4. Connect the computers
 - **Main computer (has your data):** sign in as admin, then go to **Settings → Cloud sync**. Enter the server address, the `SETUP_CODE`, your username and your password, then click **Upload and connect**.
-- **Every other computer:** open the Vercel address. On the welcome screen, click **Another computer is already set up?** and sign in with a church account. Everything downloads, media included.
+- **Every other computer:** open `https://<your-app>.vercel.app/login` and sign in with a church account. Everything downloads, media included.
+- **New administrators:** open `https://<your-app>.vercel.app/signup` and enter their name, a username, a password and the church sign-up code. The very first sign-up on an empty server also creates the church library (with the hymn library).
+- **Operators:** an administrator adds them in **Users & Access**.
 - After that, changes sync about every 30 seconds and whenever the internet comes back. The sidebar shows the sync status. Without internet the app keeps working and sends changes later.
 
 ### Sync rules
@@ -147,7 +149,7 @@ git push -u origin main
 - Accounts sync too: the same usernames and passwords work on every computer. Only administrators can change accounts and branding.
 - A backup restore is blocked while a computer is connected, so it can't overwrite everyone's data. Disconnect first.
 - Media files are stored in Postgres. Railway charges for storage, so keep videos reasonably sized.
-- You can remove `SETUP_CODE` once the first upload is done.
+- Remove `SETUP_CODE` in Railway to turn sign-up off. Admins can still add people in **Users & Access**. Change it to stop people who knew the old code.
 
 ### Running the server locally
 ```bash

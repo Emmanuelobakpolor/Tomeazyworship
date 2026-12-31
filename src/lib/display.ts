@@ -88,8 +88,7 @@ export function saveScreenId(id: string | null) {
 }
 
 export function outputUrl(): string {
-  const base = window.location.href.split('#')[0];
-  return `${base}#/output`;
+  return `${window.location.origin}/output`;
 }
 
 export function openProjectorWindow(screen: ScreenInfo | null): Window | null {

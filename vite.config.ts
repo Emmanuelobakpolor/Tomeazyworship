@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
-  base: './',
+  base: '/',
   build: { chunkSizeWarningLimit: 900 },
   plugins: [
     react(),
@@ -19,7 +19,8 @@ export default defineConfig({
         theme_color: '#170c42',
         background_color: '#170c42',
         display: 'standalone',
-        start_url: './',
+        start_url: '/',
+        scope: '/',
         icons: [
           { src: 'brand/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'brand/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

@@ -6,10 +6,13 @@ import './index.css';
 import { requestPersistentStorage } from './lib/db';
 import { engine, installSyncHooks } from './lib/sync';
 
+// Old links used "#/page" addresses; move them to the plain "/page" form.
+if (location.hash.startsWith('#/')) history.replaceState(null, '', location.hash.slice(1) || '/');
+
 registerSW({ immediate: true });
 void requestPersistentStorage();
 installSyncHooks();
-if (!location.hash.startsWith('#/output')) engine.start();
+if (!location.pathname.startsWith('/output')) engine.start();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

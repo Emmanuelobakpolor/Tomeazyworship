@@ -460,6 +460,43 @@ class SyncEngine {
     await this.syncNow();
   }
 
+  /**
+   * Create a new administrator account on the church server and connect this computer.
+   * - First account on an empty server: this computer's library is uploaded and becomes the church's.
+   * - Server already has a library: this computer downloads it (unless it is already connected).
+   */
+  async signup(opts: { serverUrl: string; code: string; username: string; displayName: string; password: string }) {
+    const serverUrl = normalizeUrl(opts.serverUrl);
+    const existing = getSyncConfig();
+    const r = await api<{ token: string; user: SyncConfig['user']; wasEmpty: boolean }>(serverUrl, '/api/auth/signup', {
+      body: { code: opts.code, username: opts.username, displayName: opts.displayName, password: opts.password, device: deviceName() },
+    });
+    if (existing && existing.serverUrl === serverUrl) {
+      // Already synced with this server: just fetch the new account. Keep this computer's own sign-in.
+      await api(serverUrl, '/api/auth/logout', { token: r.token, method: 'POST' }).catch(() => {});
+      await this.syncNow();
+      return r;
+    }
+    if (r.wasEmpty) {
+      saveConfig({ serverUrl, token: r.token, user: r.user, lastRev: 0, connectedAt: Date.now() });
+      await this.markEverythingDirty();
+      localStorage.removeItem(UPLOADED_KEY);
+    } else {
+      await remoteWrite(async () => {
+        for (const t of SYNCED_TABLES) await db.table(t).clear();
+      });
+      writeOutbox({});
+      localStorage.removeItem(UPLOADED_KEY);
+      saveConfig({ serverUrl, token: r.token, user: r.user, lastRev: 0, connectedAt: Date.now() });
+    }
+    this.set({ state: 'idle', serverUrl, user: r.user, error: null });
+    await this.push();
+    await this.pull();
+    this.set({ progress: null });
+    await this.syncNow();
+    return r;
+  }
+
   async disconnect() {
     const cfg = getSyncConfig();
     if (cfg) await api(cfg.serverUrl, '/api/auth/logout', { token: cfg.token, method: 'POST' }).catch(() => {});

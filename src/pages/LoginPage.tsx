@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate, useNavigate } from 'react-router';
-import { Lock } from 'lucide-react';
+import { Link, Navigate, useNavigate } from 'react-router';
+import { Loader2, Lock } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { Button, Field, Input } from '../components/ui';
 import { BrandMark, Seal, Watermark } from '../components/Brand';
 import { BRAND } from '../brand';
+import { DEFAULT_SERVER_URL, engine, getSyncConfig } from '../lib/sync';
+import { ConnectForm, useSyncStatus } from '../components/CloudSync';
 
 export function AuthShell({ children, subtitle }: { children: React.ReactNode; subtitle: string }) {
   return (
@@ -41,40 +43,91 @@ export function AuthShell({ children, subtitle }: { children: React.ReactNode; s
 }
 
 export default function LoginPage() {
-  const { login, user, ready, needsSetup } = useAuth();
+  const { login, user, ready, needsSetup, refresh } = useAuth();
   const nav = useNavigate();
+  const sync = useSyncStatus();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [otherServer, setOtherServer] = useState(false);
+  const hasServer = !!DEFAULT_SERVER_URL || !!getSyncConfig();
 
-  if (ready && needsSetup) return <Navigate to="/setup" replace />;
-  if (ready && user) return <Navigate to="/" replace />;
+  // A brand-new computer with no church server configured must set up a library first.
+  if (ready && needsSetup && !hasServer) return <Navigate to="/signup" replace />;
+  if (ready && user && !busy) return <Navigate to="/" replace />;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const ok = await login(username, password);
-    setBusy(false);
-    if (ok) nav('/', { replace: true });
-    else setError('Incorrect username or password.');
+    try {
+      let ok = !needsSetup && (await login(username, password));
+      if (!ok && getSyncConfig()) {
+        // The account may have been created on another computer: fetch the latest, then try again.
+        await engine.syncNow();
+        await refresh();
+        ok = await login(username, password);
+      } else if (!ok && needsSetup && DEFAULT_SERVER_URL) {
+        // First time on this computer: sign in to the church server and download the library.
+        const st = await engine.serverStatus(DEFAULT_SERVER_URL);
+        if (!st.initialized) throw new Error('There is no church account yet. Create the first one on the Sign up page.');
+        await engine.connect({ serverUrl: DEFAULT_SERVER_URL, username, password, mode: 'download' });
+        ok = await login(username, password);
+        await refresh();
+      }
+      if (ok) nav('/', { replace: true });
+      else setError('Incorrect username or password.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
   }
+
+  if (otherServer)
+    return (
+      <AuthShell subtitle="Connect to a church server">
+        <ConnectForm fresh onConnected={() => void refresh().then(() => setOtherServer(false))} />
+        <button type="button" onClick={() => setOtherServer(false)} className="mt-4 text-sm text-slate-400 hover:text-white">
+          ← Back to sign in
+        </button>
+      </AuthShell>
+    );
 
   return (
     <AuthShell subtitle="Sign in">
       <form onSubmit={submit} className="space-y-4">
         <Field label="Username">
-          <Input autoFocus value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required />
+          <Input autoFocus value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" required disabled={busy} />
         </Field>
         <Field label="Password">
-          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
+          <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required disabled={busy} />
         </Field>
         {error && <div className="rounded-lg bg-red-500/15 px-3 py-2 text-sm text-red-300">{error}</div>}
         <Button type="submit" variant="primary" size="lg" className="w-full" disabled={busy}>
-          <Lock size={16} /> {busy ? 'Signing in…' : 'Sign in'}
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <Lock size={16} />}
+          {busy ? (sync.progress ?? 'Signing in…') : 'Sign in'}
         </Button>
+        {needsSetup && hasServer && (
+          <p className="text-xs leading-relaxed text-slate-500">
+            First time on this computer? Signing in downloads the church’s songs, programmes and media, so it can take a minute.
+          </p>
+        )}
       </form>
+      {hasServer && (
+        <p className="mt-6 text-sm text-slate-400">
+          New administrator?{' '}
+          <Link to="/signup" className="font-medium text-brand-300 hover:text-white">
+            Create an account
+          </Link>
+        </p>
+      )}
+      {needsSetup && (
+        <button type="button" onClick={() => setOtherServer(true)} className="mt-3 text-xs text-slate-500 hover:text-slate-300">
+          Use a different server address
+        </button>
+      )}
     </AuthShell>
   );
 }
