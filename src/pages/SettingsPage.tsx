@@ -350,7 +350,7 @@ function PreferencesTab() {
         <div className="mt-6 border-t border-slate-700 pt-5">
           <h4 className="mb-1 text-sm font-semibold text-white">Voice (Live page → Listen)</h4>
           <p className="mb-4 text-xs text-slate-400">
-            Listens for Bible references such as “John chapter 3 verse 16” and shows them. Uses the browser’s speech recognition, which needs
+            Listens for Bible references such as “John chapter 3 verse 16” and shows them. It also recognises quoted verses (“for God so loved the world…”) and suggests them. Uses the browser’s speech recognition, which needs
             internet: Chrome sends the audio to Google to turn it into text.
           </p>
           <div className="max-w-md space-y-4">
@@ -364,6 +364,7 @@ function PreferencesTab() {
               </Select>
             </Field>
             <Toggle checked={prefs.voiceAutoLive} onChange={(v) => savePrefs({ voiceAutoLive: v })} label="Show a heard reference on screen straight away (otherwise click it in the “Heard” list)" />
+            <Toggle checked={prefs.voiceAutoQuote} onChange={(v) => savePrefs({ voiceAutoQuote: v })} label="Also show quoted verses straight away. Off: a quote only appears as a “Sounds like…” suggestion to click." />
           </div>
         </div>
       )}

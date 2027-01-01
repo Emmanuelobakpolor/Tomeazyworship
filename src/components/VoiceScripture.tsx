@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, Radio, X } from 'lucide-react';
+import { Mic, MicOff, Quote, Radio, X } from 'lucide-react';
 import { formatRef, loadBible } from '../lib/bible';
 import { useLive, type LiveItem } from '../lib/live';
 import { savePrefs, usePrefs } from '../lib/settings';
 import { scriptureSlides } from '../lib/slides';
 import { findSpokenRefs, resolveSpokenRef } from '../lib/voiceRef';
+import { bestQuote, getQuoteIndex, type QuoteIndex } from '../lib/quoteMatch';
 import type { Theme } from '../lib/types';
 import { Toggle } from './ui';
 
@@ -46,6 +47,8 @@ export const VOICE_LANGUAGES = [
 
 export interface Heard {
   id: number;
+  /** 'ref' = the reference was said; 'quote' = the verse's words were said (a suggestion). */
+  kind: 'ref' | 'quote';
   label: string;
   item: LiveItem;
   at: number;
@@ -65,10 +68,43 @@ export function useVoiceScripture(theme: Theme) {
   const last = useRef<{ label: string; at: number } | null>(null);
   const latest = useRef({ live, prefs, theme });
   latest.current = { live, prefs, theme };
+  const quoteIndexes = useRef<QuoteIndex[]>([]);
+  const recentWords = useRef<string[]>([]); // the last couple of sentences, for quotes split across pauses
+  const suggested = useRef(new Map<string, number>()); // label -> when it was last suggested
+
+  /** Index the Bible for quote matching: the presentation version, plus KJV and a modern one (BSB). */
+  const prepareQuotes = useCallback(() => {
+    const versions = [...new Set([latest.current.prefs.bibleVersion, 'kjv', 'bsb'])];
+    void Promise.all(versions.map((v) => getQuoteIndex(v, () => loadBible(v)).catch(() => null))).then((list) => {
+      quoteIndexes.current = list.filter((x): x is QuoteIndex => !!x);
+    });
+  }, []);
+
+  const handleQuote = useCallback(async (text: string) => {
+    recentWords.current = [...recentWords.current, text].slice(-2);
+    if (!quoteIndexes.current.length) return;
+    const m = bestQuote(quoteIndexes.current, recentWords.current.join(' '));
+    if (!m) return;
+    const { prefs: p, theme: t, live: l } = latest.current;
+    const version = p.bibleVersion;
+    const bible = await loadBible(version);
+    const res = resolveSpokenRef({ book: m.book, chapter: m.chapter, verseStart: m.verse, heard: '' }, bible, version);
+    if (!res) return;
+    const label = formatRef({ ...res.ref, verses: [m.verse] }, version !== 'kjv');
+    recentWords.current = []; // don't suggest the same words again
+    const before = suggested.current.get(label);
+    if (before && Date.now() - before < 60_000) return;
+    suggested.current.set(label, Date.now());
+    context.current = { book: m.book, chapter: m.chapter };
+    const item: LiveItem = { key: `voice:${label}:${Date.now()}`, title: label, slides: scriptureSlides(res.ref, bible, t) };
+    setHeard((h) => [{ id: Date.now(), kind: 'quote' as const, label, item, at: Date.now() }, ...h].slice(0, 6));
+    if (p.voiceAutoQuote) l.goLive(item, 0);
+  }, []);
 
   const handleText = useCallback(async (text: string) => {
     const refs = findSpokenRefs(text, context.current);
-    if (!refs.length) return;
+    if (!refs.length) return void handleQuote(text);
+    recentWords.current = [];
     const spoken = refs[refs.length - 1]; // the last one mentioned wins
     const { prefs: p, theme: t, live: l } = latest.current;
     const version = p.bibleVersion;
@@ -84,13 +120,14 @@ export function useVoiceScripture(theme: Theme) {
     if (last.current && last.current.label === label && Date.now() - last.current.at < 10_000) return;
     last.current = { label, at: Date.now() };
     const item: LiveItem = { key: `voice:${label}:${Date.now()}`, title: label, slides: scriptureSlides(res.ref, bible, t) };
-    setHeard((h) => [{ id: Date.now(), label, item, at: Date.now() }, ...h].slice(0, 6));
+    setHeard((h) => [{ id: Date.now(), kind: 'ref' as const, label, item, at: Date.now() }, ...h].slice(0, 6));
     if (p.voiceAutoLive) l.goLive(item, 0);
-  }, []);
+  }, [handleQuote]);
 
   const start = useCallback(() => {
     if (!SpeechRecognitionCtor) return;
     setError(null);
+    prepareQuotes();
     const r = new SpeechRecognitionCtor();
     r.lang = latest.current.prefs.voiceLang;
     r.continuous = true;
@@ -136,7 +173,7 @@ export function useVoiceScripture(theme: Theme) {
     } catch (e) {
       setError((e as Error).message);
     }
-  }, [handleText]);
+  }, [handleText, prepareQuotes]);
 
   const stop = useCallback(() => {
     wanted.current = false;
@@ -208,10 +245,15 @@ export function VoiceStrip({ voice }: { voice: VoiceState }) {
             <button
               key={h.id}
               onClick={() => voice.show(h)}
-              title="Show on screen"
-              className="flex items-center gap-1 rounded-md bg-brand-600/25 px-2 py-0.5 text-xs font-medium text-brand-100 hover:bg-brand-600/50"
+              title={h.kind === 'quote' ? 'Sounds like a quote from this verse. Click to show it.' : 'Show on screen'}
+              className={
+                h.kind === 'quote'
+                  ? 'flex items-center gap-1 rounded-md border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-100 hover:bg-amber-500/25'
+                  : 'flex items-center gap-1 rounded-md bg-brand-600/25 px-2 py-0.5 text-xs font-medium text-brand-100 hover:bg-brand-600/50'
+              }
             >
-              <Radio size={11} /> {h.label}
+              {h.kind === 'quote' ? <Quote size={11} /> : <Radio size={11} />}
+              {h.kind === 'quote' && <span className="text-amber-300/80">Sounds like</span>} {h.label}
             </button>
           ))}
           <button onClick={voice.clearHeard} className="rounded p-0.5 text-slate-500 hover:text-white" aria-label="Clear heard list">
