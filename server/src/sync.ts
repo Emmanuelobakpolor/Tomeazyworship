@@ -42,7 +42,7 @@ async function permission(user: AuthUser, c: Change, existing: Record<string, un
   if (user.role === 'admin') return null;
   if (c.collection === 'settings' && c.id === 'theme') {
     // Operators may adjust text sizes from the Live page, but nothing else about the branding.
-    const TEXT_SIZE = new Set(['fontSize', 'scriptureFontSize']);
+    const TEXT_SIZE = new Set(['fontSize', 'scriptureFontSize', 'footerFontSize']);
     const before = ((existing?.value ?? {}) as Record<string, unknown>) || {};
     const after = ((c.data?.value ?? {}) as Record<string, unknown>) || {};
     const keys = new Set([...Object.keys(before), ...Object.keys(after)]);

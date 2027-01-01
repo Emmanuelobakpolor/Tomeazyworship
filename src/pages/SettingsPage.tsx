@@ -188,6 +188,9 @@ function BrandingTab() {
             <Field label={`Scripture text size · ${theme.scriptureFontSize}px`} hint="Bible verses. Long passages still shrink to fit.">
               <input type="range" min={40} max={180} step={2} value={theme.scriptureFontSize} onChange={(e) => set({ scriptureFontSize: Number(e.target.value) })} className="w-full accent-brand-500" />
             </Field>
+            <Field label={`Reference text size · ${theme.footerFontSize}px`} hint="The line at the bottom: “John 3:16 (KJV)” or the song title.">
+              <input type="range" min={24} max={120} step={2} value={theme.footerFontSize} onChange={(e) => set({ footerFontSize: Number(e.target.value) })} className="w-full accent-brand-500" />
+            </Field>
             <Field label="Text colour">
               <ColorInput value={theme.textColor} onChange={(v) => set({ textColor: v })} />
             </Field>

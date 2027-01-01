@@ -269,7 +269,7 @@ export function SlideContent({
           )}
           {mode === 'live' && slide && (slide.kind === 'lyrics' || slide.kind === 'scripture') && (
             <>
-              <div className="absolute" style={{ left: pad, right: pad, top: pad, bottom: theme.showSlideFooter ? pad + 70 : pad }}>
+              <div className="absolute" style={{ left: pad, right: pad, top: pad, bottom: theme.showSlideFooter ? pad + Math.round((theme.footerFontSize ?? 40) * 1.75) : pad }}>
                 <FitText text={slide.text} theme={theme} maxSize={slide.kind === 'scripture' ? (theme.scriptureFontSize ?? Math.round(theme.fontSize * 0.9)) : theme.fontSize} />
               </div>
               {theme.showSlideFooter && slide.footer && (
@@ -280,7 +280,8 @@ export function SlideContent({
                     right: pad,
                     bottom: Math.round(pad * 0.6),
                     fontFamily: theme.fontFamily,
-                    fontSize: 40,
+                    fontSize: theme.footerFontSize ?? 40,
+                    lineHeight: 1.15,
                     color: slide.kind === 'scripture' ? theme.titleColor : theme.textColor,
                     opacity: slide.kind === 'scripture' ? 1 : 0.75,
                     fontWeight: 600,

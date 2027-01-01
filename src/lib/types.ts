@@ -80,6 +80,7 @@ export interface Theme {
   fontFamily: string;
   fontSize: number; // px at 1920 width (song lyrics)
   scriptureFontSize: number; // px at 1920 width (Bible verses)
+  footerFontSize: number; // px at 1920 width (reference / song title line at the bottom)
   textColor: string;
   titleColor: string;
   backgroundColor: string;
@@ -104,6 +105,7 @@ export const DEFAULT_THEME: Theme = {
   fontFamily: '"Inter Variable", Inter, "Segoe UI", system-ui, sans-serif',
   fontSize: 80,
   scriptureFontSize: 72,
+  footerFontSize: 40,
   textColor: '#ffffff',
   titleColor: '#f2c14e',
   backgroundColor: '#1b1050',

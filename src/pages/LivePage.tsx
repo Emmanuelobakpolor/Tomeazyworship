@@ -455,21 +455,46 @@ function ProjectorControls() {
   );
 }
 
-/** Quick A− / A+ for the text size of the selected kind of slide (scripture or song lyrics). */
+/** Quick A− / A+ for the selected kind of slide: the verse or lyric text, and the reference line below it. */
 function TextSizeControl({ kind, theme }: { kind?: string; theme: Theme }) {
   if (kind !== 'scripture' && kind !== 'lyrics') return null;
-  const field = kind === 'scripture' ? 'scriptureFontSize' : 'fontSize';
-  const value = theme[field];
-  const change = (delta: number) => void saveTheme({ [field]: Math.max(40, Math.min(180, value + delta)) });
   return (
-    <div className="flex items-center rounded-lg border border-slate-700 bg-slate-800/60" title={kind === 'scripture' ? 'Scripture text size' : 'Song text size'}>
-      <button onClick={() => change(-8)} disabled={value <= 40} className="px-2.5 py-1.5 text-sm font-semibold text-slate-300 hover:text-white disabled:opacity-40" aria-label="Smaller text">
+    <div className="flex items-center gap-1.5">
+      <SizeStepper
+        label={kind === 'scripture' ? 'Verse' : 'Song'}
+        title={kind === 'scripture' ? 'Scripture text size' : 'Song text size'}
+        value={kind === 'scripture' ? theme.scriptureFontSize : theme.fontSize}
+        min={40}
+        max={180}
+        step={8}
+        onChange={(v) => void saveTheme(kind === 'scripture' ? { scriptureFontSize: v } : { fontSize: v })}
+      />
+      {theme.showSlideFooter && (
+        <SizeStepper
+          label="Ref"
+          title={kind === 'scripture' ? 'Size of the reference line (e.g. John 3:16)' : 'Size of the song title line'}
+          value={theme.footerFontSize}
+          min={24}
+          max={120}
+          step={6}
+          onChange={(v) => void saveTheme({ footerFontSize: v })}
+        />
+      )}
+    </div>
+  );
+}
+
+function SizeStepper({ label, title, value, min, max, step, onChange }: { label: string; title: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
+  const set = (d: number) => onChange(Math.max(min, Math.min(max, value + d)));
+  return (
+    <div className="flex items-center rounded-lg border border-slate-700 bg-slate-800/60" title={title}>
+      <button onClick={() => set(-step)} disabled={value <= min} className="px-2 py-1.5 text-sm font-semibold text-slate-300 hover:text-white disabled:opacity-40" aria-label={`Smaller ${label.toLowerCase()} text`}>
         A<span className="text-[10px]">−</span>
       </button>
-      <span className="min-w-14 border-x border-slate-700 px-2 text-center text-xs text-slate-400 tabular-nums">
-        {kind === 'scripture' ? 'Verse' : 'Song'} {value}
+      <span className="min-w-12 border-x border-slate-700 px-1.5 text-center text-xs text-slate-400 tabular-nums">
+        {label} {value}
       </span>
-      <button onClick={() => change(8)} disabled={value >= 180} className="px-2.5 py-1.5 text-base font-semibold text-slate-300 hover:text-white disabled:opacity-40" aria-label="Bigger text">
+      <button onClick={() => set(step)} disabled={value >= max} className="px-2 py-1.5 text-base font-semibold text-slate-300 hover:text-white disabled:opacity-40" aria-label={`Bigger ${label.toLowerCase()} text`}>
         A<span className="text-xs">+</span>
       </button>
     </div>
