@@ -78,7 +78,8 @@ export interface Theme {
   churchName: string;
   logoId: number | null;
   fontFamily: string;
-  fontSize: number; // px at 1920 width
+  fontSize: number; // px at 1920 width (song lyrics)
+  scriptureFontSize: number; // px at 1920 width (Bible verses)
   textColor: string;
   titleColor: string;
   backgroundColor: string;
@@ -102,6 +103,7 @@ export const DEFAULT_THEME: Theme = {
   logoId: null,
   fontFamily: '"Inter Variable", Inter, "Segoe UI", system-ui, sans-serif',
   fontSize: 80,
+  scriptureFontSize: 72,
   textColor: '#ffffff',
   titleColor: '#f2c14e',
   backgroundColor: '#1b1050',

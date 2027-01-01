@@ -40,7 +40,15 @@ function validate(c: unknown): Change | string {
 /** Role rules, mirroring the app: operators edit content, admins manage users and branding. */
 async function permission(user: AuthUser, c: Change, existing: Record<string, unknown> | undefined): Promise<string | null> {
   if (user.role === 'admin') return null;
-  if (c.collection === 'settings' && c.id === 'theme') return 'only administrators can change branding';
+  if (c.collection === 'settings' && c.id === 'theme') {
+    // Operators may adjust text sizes from the Live page, but nothing else about the branding.
+    const TEXT_SIZE = new Set(['fontSize', 'scriptureFontSize']);
+    const before = ((existing?.value ?? {}) as Record<string, unknown>) || {};
+    const after = ((c.data?.value ?? {}) as Record<string, unknown>) || {};
+    const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+    const onlySizes = !!existing && !c.deleted && [...keys].every((k) => TEXT_SIZE.has(k) || JSON.stringify(before[k]) === JSON.stringify(after[k]));
+    if (!onlySizes) return 'only administrators can change branding';
+  }
   if (c.collection === 'users') {
     if (c.id !== user.id || c.deleted) return 'only administrators can manage accounts';
     // An operator may update their own record (e.g. password) but not their role or username.

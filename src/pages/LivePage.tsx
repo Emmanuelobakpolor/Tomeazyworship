@@ -20,11 +20,11 @@ import {
 } from 'lucide-react';
 import { db } from '../lib/db';
 import { useLive, type LiveItem } from '../lib/live';
-import { usePrefs } from '../lib/settings';
+import { saveTheme, usePrefs } from '../lib/settings';
 import { itemIsMissing, itemSlides, itemTitle, newKey } from '../lib/slides';
 import { useSlideContext } from '../lib/useSlideContext';
 import { supportsScreenDetails } from '../lib/display';
-import type { ProgrammeItem } from '../lib/types';
+import type { ProgrammeItem, Theme } from '../lib/types';
 import { Button, Modal, Select } from '../components/ui';
 import { SlideThumb } from '../components/SlideView';
 import { AddItemPanel } from '../components/AddItemPanel';
@@ -235,9 +235,12 @@ export default function LivePage() {
           accent="brand"
           big={<SlideThumb slide={preview?.slides[previewIndex] ?? null} theme={ctx.theme} className="rounded-lg ring-2 ring-brand-500/60" />}
           action={
-            <Button variant="primary" onClick={() => sendPreviewLive()} disabled={!preview}>
-              Go live <ChevronRight size={16} />
-            </Button>
+            <div className="flex items-center gap-3">
+              <TextSizeControl kind={preview?.slides[previewIndex]?.kind} theme={ctx.theme} />
+              <Button variant="primary" onClick={() => sendPreviewLive()} disabled={!preview}>
+                Go live <ChevronRight size={16} />
+              </Button>
+            </div>
           }
         >
           {preview?.slides.map((s, i) => (
@@ -443,6 +446,27 @@ function ProjectorControls() {
       <Button size="sm" variant={connected ? 'secondary' : 'live'} onClick={live.openProjector}>
         <ExternalLink size={14} /> {connected ? 'Reopen' : 'Open projector'}
       </Button>
+    </div>
+  );
+}
+
+/** Quick A− / A+ for the text size of the selected kind of slide (scripture or song lyrics). */
+function TextSizeControl({ kind, theme }: { kind?: string; theme: Theme }) {
+  if (kind !== 'scripture' && kind !== 'lyrics') return null;
+  const field = kind === 'scripture' ? 'scriptureFontSize' : 'fontSize';
+  const value = theme[field];
+  const change = (delta: number) => void saveTheme({ [field]: Math.max(40, Math.min(180, value + delta)) });
+  return (
+    <div className="flex items-center rounded-lg border border-slate-700 bg-slate-800/60" title={kind === 'scripture' ? 'Scripture text size' : 'Song text size'}>
+      <button onClick={() => change(-8)} disabled={value <= 40} className="px-2.5 py-1.5 text-sm font-semibold text-slate-300 hover:text-white disabled:opacity-40" aria-label="Smaller text">
+        A<span className="text-[10px]">−</span>
+      </button>
+      <span className="min-w-14 border-x border-slate-700 px-2 text-center text-xs text-slate-400 tabular-nums">
+        {kind === 'scripture' ? 'Verse' : 'Song'} {value}
+      </span>
+      <button onClick={() => change(8)} disabled={value >= 180} className="px-2.5 py-1.5 text-base font-semibold text-slate-300 hover:text-white disabled:opacity-40" aria-label="Bigger text">
+        A<span className="text-xs">+</span>
+      </button>
     </div>
   );
 }

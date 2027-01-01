@@ -181,8 +181,11 @@ function BrandingTab() {
                 ))}
               </Select>
             </Field>
-            <Field label={`Maximum font size · ${theme.fontSize}px`} hint="Text shrinks automatically when a slide is long.">
-              <input type="range" min={40} max={140} value={theme.fontSize} onChange={(e) => set({ fontSize: Number(e.target.value) })} className="w-full accent-brand-500" />
+            <Field label={`Song text size · ${theme.fontSize}px`} hint="Text shrinks automatically when a slide is long.">
+              <input type="range" min={40} max={180} step={2} value={theme.fontSize} onChange={(e) => set({ fontSize: Number(e.target.value) })} className="w-full accent-brand-500" />
+            </Field>
+            <Field label={`Scripture text size · ${theme.scriptureFontSize}px`} hint="Bible verses. Long passages still shrink to fit.">
+              <input type="range" min={40} max={180} step={2} value={theme.scriptureFontSize} onChange={(e) => set({ scriptureFontSize: Number(e.target.value) })} className="w-full accent-brand-500" />
             </Field>
             <Field label="Text colour">
               <ColorInput value={theme.textColor} onChange={(v) => set({ textColor: v })} />

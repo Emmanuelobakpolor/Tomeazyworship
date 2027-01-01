@@ -270,7 +270,7 @@ export function SlideContent({
           {mode === 'live' && slide && (slide.kind === 'lyrics' || slide.kind === 'scripture') && (
             <>
               <div className="absolute" style={{ left: pad, right: pad, top: pad, bottom: theme.showSlideFooter ? pad + 70 : pad }}>
-                <FitText text={slide.text} theme={theme} maxSize={slide.kind === 'scripture' ? Math.round(theme.fontSize * 0.9) : theme.fontSize} />
+                <FitText text={slide.text} theme={theme} maxSize={slide.kind === 'scripture' ? (theme.scriptureFontSize ?? Math.round(theme.fontSize * 0.9)) : theme.fontSize} />
               </div>
               {theme.showSlideFooter && slide.footer && (
                 <div
