@@ -22,6 +22,7 @@ import { MediaThumb } from './MediaPage';
 import { Seal } from '../components/Brand';
 import { BRAND } from '../brand';
 import { CloudSyncTab } from '../components/CloudSync';
+import { VOICE_LANGUAGES, voiceSupported } from '../components/VoiceScripture';
 
 type Tab = 'branding' | 'display' | 'preferences' | 'account' | 'sync' | 'backup';
 
@@ -345,6 +346,27 @@ function PreferencesTab() {
           </Select>
         </Field>
       </div>
+      {voiceSupported && (
+        <div className="mt-6 border-t border-slate-700 pt-5">
+          <h4 className="mb-1 text-sm font-semibold text-white">Voice (Live page → Listen)</h4>
+          <p className="mb-4 text-xs text-slate-400">
+            Listens for Bible references such as “John chapter 3 verse 16” and shows them. Uses the browser’s speech recognition, which needs
+            internet: Chrome sends the audio to Google to turn it into text.
+          </p>
+          <div className="max-w-md space-y-4">
+            <Field label="Accent">
+              <Select value={prefs.voiceLang} onChange={(e) => savePrefs({ voiceLang: e.target.value })}>
+                {VOICE_LANGUAGES.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Toggle checked={prefs.voiceAutoLive} onChange={(v) => savePrefs({ voiceAutoLive: v })} label="Show a heard reference on screen straight away (otherwise click it in the “Heard” list)" />
+          </div>
+        </div>
+      )}
     </Section>
   );
 }

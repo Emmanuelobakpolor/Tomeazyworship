@@ -28,6 +28,7 @@ import type { ProgrammeItem, Theme } from '../lib/types';
 import { Button, Modal, Select } from '../components/ui';
 import { SlideThumb } from '../components/SlideView';
 import { AddItemPanel } from '../components/AddItemPanel';
+import { VoiceButton, VoiceStrip, useVoiceScripture } from '../components/VoiceScripture';
 import type { NewItem } from '../components/AddToProgramme';
 import { ITEM_COLORS, ITEM_ICONS } from './ProgrammeEditor';
 
@@ -46,6 +47,7 @@ export default function LivePage() {
   const [previewKey, setPreviewKey] = useState<string | null>(null);
   const [previewIndex, setPreviewIndex] = useState(0);
   const [adding, setAdding] = useState(false);
+  const voice = useVoiceScripture(ctx.theme);
 
   // Build slides for every programme item once per data change.
   const slidesByKey = useMemo(() => {
@@ -165,9 +167,12 @@ export default function LivePage() {
             </option>
           ))}
         </Select>
+        <VoiceButton voice={voice} />
         <div className="flex-1" />
         <ProjectorControls />
       </div>
+
+      <VoiceStrip voice={voice} />
 
       {live.projectorStatus === 'display-lost' && (
         <div className="flex items-center gap-3 bg-amber-500/15 px-4 py-2 text-sm text-amber-200">

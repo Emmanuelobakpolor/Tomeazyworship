@@ -22,9 +22,11 @@ export interface Preferences {
   autoAdvanceItems: boolean; // Next at end of item moves to the next programme item
   confirmDeletes: boolean;
   bibleVersion: string; // default translation for new scripture items
+  voiceLang: string; // speech recognition accent, e.g. en-NG
+  voiceAutoLive: boolean; // a Bible reference heard by voice goes straight to the screen
 }
 
-export const DEFAULT_PREFS: Preferences = { autoAdvanceItems: true, confirmDeletes: true, bibleVersion: 'kjv' };
+export const DEFAULT_PREFS: Preferences = { autoAdvanceItems: true, confirmDeletes: true, bibleVersion: 'kjv', voiceLang: 'en-NG', voiceAutoLive: true };
 
 export async function getPrefs(): Promise<Preferences> {
   const row = await db.settings.get('prefs');
